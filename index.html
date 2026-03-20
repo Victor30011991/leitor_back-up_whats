@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WA Vault — Leitor de Backup WhatsApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-void:     #080d0b;
+    --bg-base:     #0d1410;
+    --bg-panel:    #111c17;
+    --bg-card:     #172018;
+    --bg-hover:    #1e2d24;
+    --border:      #1f3028;
+    --accent:      #00c896;
+    --accent-dim:  #007a5c;
+    --accent-glow: rgba(0,200,150,.18);
+    --sent-bg:     #064034;
+    --recv-bg:     #172018;
+    --del-bg:      rgba(255,80,80,.08);
+    --del-border:  rgba(255,80,80,.35);
+    --del-text:    #ff7070;
+    --text-hi:     #e8f5f0;
+    --text-md:     #8aada0;
+    --text-lo:     #4d6b61;
+    --radius-sm:   8px;
+    --radius-md:   14px;
+    --radius-lg:   22px;
+    --font-head:   'Syne', sans-serif;
+    --font-body:   'DM Sans', sans-serif;
+    --sidebar-w:   310px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-void);
+    color: var(--text-hi);
+    font-family: var(--font-body);
+    font-size: 14px;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── TOPBAR ─── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  #topbar .logo {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #topbar .logo svg { width: 26px; height: 26px; }
+  #topbar .tagline {
+    font-size: 11px;
+    color: var(--text-lo);
+    font-weight: 400;
+    margin-left: 2px;
+  }
+  #topbar .spacer { flex: 1; }
+  #topbar .stats-chip {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  #topbar .stats-chip.visible { opacity: 1; }
+  .chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--text-md);
+    white-space: nowrap;
+  }
+  .chip span { color: var(--accent); font-weight: 600; }
+
+  /* ─── MAIN AREA ─── */
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ─── LANDING ─── */
+  #landing {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    background: var(--bg-void);
+    z-index: 100;
+    transition: opacity .5s, pointer-events .5s;
+  }
+  #landing.hidden { opacity: 0; pointer-events: none; }
+
+  .drop-zone {
+    width: 420px;
+    max-width: 90vw;
+    border: 2px dashed var(--accent-dim);
+    border-radius: var(--radius-lg);
+    padding: 52px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    background: linear-gradient(145deg, var(--bg-panel), var(--bg-card));
+    position: relative;
+    overflow: hidden;
+  }
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(circle at 50% 50%, var(--accent-glow), transparent 65%);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 0 40px var(--accent-glow);
+  }
+  .drop-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--accent-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .drop-icon svg { width: 32px; height: 32px; fill: var(--accent); }
+  .drop-zone h2 {
+    font-family: var(--font-head);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-hi);
+    margin-bottom: 8px;
+  }
+  .drop-zone p {
+    font-size: 13px;
+    color: var(--text-md);
+    line-height: 1.6;
+  }
+  .drop-zone .btn-browse {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 11px 28px;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .4px;
+  }
+  .drop-zone .btn-browse:hover {
+    background: #00e6ab;
+    transform: scale(1.04);
+  }
+  #file-input { display: none; }
+
+  .format-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .fmt-tag {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text-lo);
+  }
+
+  .info-box {
+    width: 420px;
+    max-width: 90vw;
+    background: rgba(255,180,0,.07);
+    border: 1px solid rgba(255,180,0,.2);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    font-size: 12px;
+    color: #c8a44a;
+    line-height: 1.6;
+  }
+  .info-box strong { color: #e6be6a; }
+
+  /* ─── SIDEBAR ─── */
+  #sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-head {
+    padding: 16px 16px 10px;
+    flex-shrink: 0;
+  }
+  .sidebar-head h3 {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-lo);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    transition: border-color .2s;
+  }
+  .search-box:focus-within { border-color: var(--accent-dim); }
+  .search-box input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text-hi);
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+  .search-box input::placeholder { color: var(--text-lo); }
+  .search-box svg { width: 14px; height: 14px; fill: var(--text-lo); flex-shrink: 0; }
+
+  #contacts-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0;
+  }
+  #contacts-list::-webkit-scrollbar { width: 4px; }
+  #contacts-list::-webkit-scrollbar-track { background: transparent; }
+  #contacts-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background .15s;
+    border-bottom: 1px solid rgba(255,255,255,.03);
+  }
+  .contact-item:hover { background: var(--bg-hover); }
+  .contact-item.active { background: var(--bg-hover); border-left: 3px solid var(--accent); }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text-hi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .contact-meta {
+    font-size: 11px;
+    color: var(--text-lo);
+    margin-top: 2px;
+  }
+  .contact-badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+
+  /* ─── CHAT AREA ─── */
+  #chat-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-base);
+    background-image:
+      radial-gradient(circle at 20% 80%, rgba(0,200,150,.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(0,100,80,.06) 0%, transparent 50%);
+  }
+
+  #chat-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-lo);
+  }
+  #chat-empty svg { width: 56px; height: 56px; opacity: .3; }
+  #chat-empty p { font-size: 13px; }
+
+  #chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    display: none;
+  }
+  #chat-header.visible { display: flex; }
+  #chat-header .ch-name {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+    flex: 1;
+  }
+  #chat-header .ch-meta { font-size: 11px; color: var(--text-lo); }
+  .btn-icon {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 14px;
+    color: var(--text-md);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: var(--font-body);
+  }
+  .btn-icon:hover { border-color: var(--accent-dim); color: var(--accent); }
+
+  .filter-bar {
+    display: none;
+    gap: 8px;
+    padding: 8px 20px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .filter-bar.visible { display: flex; }
+  .filter-btn {
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-md);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: var(--font-body);
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+  .filter-btn:hover:not(.active) { border-color: var(--accent-dim); color: var(--accent); }
+
+  #messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #messages-container::-webkit-scrollbar { width: 4px; }
+  #messages-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  .date-divider {
+    text-align: center;
+    margin: 16px 0 8px;
+  }
+  .date-divider span {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 11px;
+    color: var(--text-lo);
+  }
+
+  .bubble-wrap {
+    display: flex;
+    margin: 2px 0;
+  }
+  .bubble-wrap.sent { justify-content: flex-end; }
+  .bubble-wrap.recv { justify-content: flex-start; }
+
+  .bubble {
+    max-width: 68%;
+    padding: 9px 14px;
+    border-radius: var(--radius-md);
+    position: relative;
+    line-height: 1.5;
+    word-break: break-word;
+    font-size: 13.5px;
+    animation: bubbleIn .2s ease;
+  }
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(6px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .bubble-wrap.sent .bubble {
+    background: var(--sent-bg);
+    border-bottom-right-radius: 4px;
+    color: #d4ede7;
+  }
+  .bubble-wrap.recv .bubble {
+    background: var(--recv-bg);
+    border-bottom-left-radius: 4px;
+    color: var(--text-hi);
+    border: 1px solid var(--border);
+  }
+  .bubble.deleted {
+    background: var(--del-bg) !important;
+    border: 1px solid var(--del-border) !important;
+    font-style: italic;
+    color: var(--del-text) !important;
+    opacity: .85;
+  }
+  .bubble.media {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bubble-time {
+    font-size: 10px;
+    color: var(--text-lo);
+    margin-top: 4px;
+    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+  }
+  .read-tick { color: var(--accent); font-size: 11px; }
+  .media-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0,0,0,.25);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--text-md);
+  }
+  .del-tag {
+    font-size: 10px;
+    color: var(--del-text);
+    background: rgba(255,80,80,.12);
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-bottom: 2px;
+    display: inline-block;
+  }
+  .group-sender {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  /* ─── LOADING OVERLAY ─── */
+  #loader {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    backdrop-filter: blur(4px);
+  }
+  #loader.visible { display: flex; }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loader p { color: var(--text-md); font-size: 13px; }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text-hi);
+    z-index: 300;
+    opacity: 0;
+    transition: all .3s;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ─── SCROLL TO BOTTOM ─── */
+  #scroll-btn {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 40px;
+    height: 40px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all .2s;
+    color: var(--text-md);
+    font-size: 16px;
+  }
+  #scroll-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 640px) {
+    :root { --sidebar-w: 240px; }
+    .bubble { max-width: 85%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20.52 3.48A12 12 0 0 0 3.48 20.52L2 22l1.5-.5A12 12 0 1 0 20.52 3.48z" fill="var(--accent)" opacity=".2"/>
+      <path d="M12 2C6.48 2 2 6.48 2 12c0 1.82.5 3.53 1.35 5L2 22l5.18-1.33A9.97 9.97 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm-1 13.5l-3-3 1.41-1.41L11 12.67l4.59-4.59L17 9.5l-6 6z" fill="var(--accent)"/>
+    </svg>
+    WA Vault
+  </div>
+  <div class="tagline">Leitor de Backup WhatsApp</div>
+  <div class="spacer"></div>
+  <div class="stats-chip" id="stats-chips">
+    <div class="chip">Contatos: <span id="stat-contacts">0</span></div>
+    <div class="chip">Mensagens: <span id="stat-msgs">0</span></div>
+    <div class="chip">Apagadas: <span id="stat-del">0</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LANDING -->
+  <div id="landing">
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      </div>
+      <h2>Importar Backup WhatsApp</h2>
+      <p>Arraste e solte o arquivo aqui<br>ou clique para selecionar</p>
+      <button class="btn-browse" onclick="document.getElementById('file-input').click()">Selecionar Arquivo</button>
+      <input type="file" id="file-input" accept=".db,.sqlite,.sqlite3" />
+    </div>
+    <div class="format-tags">
+      <div class="fmt-tag">msgstore.db</div>
+      <div class="fmt-tag">.sqlite</div>
+      <div class="fmt-tag">wa.db</div>
+      <div class="fmt-tag">msgstore.db.crypt (descriptografado)</div>
+    </div>
+    <div class="info-box">
+      🔒 <strong>100% local & privado.</strong> Nenhum dado sai do seu dispositivo.<br>
+      Para arquivos <strong>.crypt12/.crypt14</strong>, você precisará descriptografar antes usando ferramentas específicas.<br>
+      Funciona melhor com backups exportados diretamente do Android.
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-head">
+      <h3>Conversas</h3>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" id="search-contacts" placeholder="Buscar contato…" />
+      </div>
+    </div>
+    <div id="contacts-list"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat-panel" style="position:relative">
+    <div id="chat-empty">
+      <svg viewBox="0 0 24 24" fill="var(--text-lo)"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+      <p>Selecione uma conversa para visualizar</p>
+    </div>
+
+    <div id="chat-header">
+      <div class="avatar" id="ch-avatar">?</div>
+      <div>
+        <div class="ch-name" id="ch-name"></div>
+        <div class="ch-meta" id="ch-meta"></div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn-icon" onclick="exportChat()">⬇ Exportar TXT</button>
+    </div>
+
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-filter="all" onclick="applyFilter(this)">Todas</button>
+      <button class="filter-btn" data-filter="deleted" onclick="applyFilter(this)">🗑 Apagadas</button>
+      <button class="filter-btn" data-filter="media" onclick="applyFilter(this)">🖼 Mídias</button>
+      <button class="filter-btn" data-filter="text" onclick="applyFilter(this)">💬 Texto</button>
+    </div>
+
+    <div id="messages-container"></div>
+    <div id="scroll-btn" onclick="scrollToBottom()">↓</div>
+  </div>
+
+</div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="spinner"></div>
+  <p id="loader-msg">Carregando banco de dados…</p>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.2/dist/sql-wasm.js"></script>
+<script>
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let db = null;
+let allContacts = [];
+let currentContact = null;
+let currentMessages = [];
+let currentFilter = 'all';
+
+// ─── SQL.JS INIT ─────────────────────────────────────────────────────────────
+let SQL = null;
+initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.2/dist/${f}` })
+  .then(s => { SQL = s; })
+  .catch(e => console.warn('sql.js load warning:', e));
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+async function loadFile(file) {
+  if (!SQL) {
+    showToast('⏳ sql.js ainda carregando, tente novamente em 2 segundos');
+    return;
+  }
+  showLoader('Lendo arquivo…');
+  try {
+    const buf = await file.arrayBuffer();
+    const arr = new Uint8Array(buf);
+    db = new SQL.Database(arr);
+    await processDB();
+    hideLanding();
+  } catch(e) {
+    hideLoader();
+    showToast('❌ Não foi possível ler o arquivo. Tente um .db descriptografado.');
+    console.error(e);
+  }
+}
+
+// ─── DB PROCESSING ────────────────────────────────────────────────────────────
+function processDB() {
+  showLoader('Lendo contatos…');
+
+  // Detect table structure
+  const tables = dbQuery("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name);
+  console.log('Tables found:', tables);
+
+  // Find messages table
+  const msgTable = tables.find(t => t.toLowerCase().includes('message')) || 'messages';
+
+  let contacts;
+  try {
+    // Try standard WhatsApp DB structure
+    contacts = dbQuery(`
+      SELECT 
+        key_remote_jid AS jid,
+        COUNT(*) AS msg_count,
+        MAX(timestamp) AS last_ts,
+        SUM(CASE WHEN data IS NULL AND media_url IS NULL THEN 1 ELSE 0 END) AS deleted_count
+      FROM ${msgTable}
+      WHERE key_remote_jid IS NOT NULL
+      GROUP BY key_remote_jid
+      ORDER BY last_ts DESC
+    `);
+  } catch(e) {
+    // Fallback: try to read any table with JID-like column
+    try {
+      const cols = dbQuery(`PRAGMA table_info(${msgTable})`).map(c => c.name);
+      const jidCol = cols.find(c => c.includes('jid') || c.includes('remote') || c.includes('contact')) || cols[1];
+      contacts = dbQuery(`
+        SELECT ${jidCol} AS jid, COUNT(*) AS msg_count, 0 AS deleted_count
+        FROM ${msgTable}
+        WHERE ${jidCol} IS NOT NULL
+        GROUP BY ${jidCol}
+        ORDER BY msg_count DESC
+      `);
+    } catch(e2) {
+      hideLoader();
+      showToast('❌ Estrutura do banco não reconhecida');
+      return;
+    }
+  }
+
+  allContacts = contacts;
+  renderContacts(contacts);
+
+  // Stats
+  const totalMsgs = contacts.reduce((s, c) => s + (c.msg_count||0), 0);
+  const totalDel = contacts.reduce((s, c) => s + (c.deleted_count||0), 0);
+  document.getElementById('stat-contacts').textContent = contacts.length;
+  document.getElementById('stat-msgs').textContent = totalMsgs.toLocaleString('pt-BR');
+  document.getElementById('stat-del').textContent = totalDel.toLocaleString('pt-BR');
+  document.getElementById('stats-chips').classList.add('visible');
+
+  hideLoader();
+  showToast(`✅ ${contacts.length} conversas carregadas`);
+}
+
+function dbQuery(sql, params = []) {
+  const stmt = db.prepare(sql);
+  const rows = [];
+  stmt.bind(params);
+  while (stmt.step()) {
+    rows.push(stmt.getAsObject());
+  }
+  stmt.free();
+  return rows;
+}
+
+// ─── CONTACTS ────────────────────────────────────────────────────────────────
+function renderContacts(list) {
+  const el = document.getElementById('contacts-list');
+  el.innerHTML = '';
+  if (!list.length) {
+    el.innerHTML = '<div style="padding:20px;color:var(--text-lo);text-align:center;font-size:13px">Nenhuma conversa encontrada</div>';
+    return;
+  }
+  list.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'contact-item';
+    div.dataset.jid = c.jid;
+
+    const name = formatJid(c.jid);
+    const initial = name.charAt(0).toUpperCase();
+    const date = c.last_ts ? formatDate(c.last_ts) : '';
+
+    div.innerHTML = `
+      <div class="avatar">${initial}</div>
+      <div class="contact-info">
+        <div class="contact-name">${escHtml(name)}</div>
+        <div class="contact-meta">${c.msg_count || 0} msgs${date ? ' · ' + date : ''}</div>
+      </div>
+      ${c.deleted_count > 0 ? `<div class="contact-badge">${c.deleted_count} 🗑</div>` : ''}
+    `;
+    div.addEventListener('click', () => selectContact(c));
+    el.appendChild(div);
+  });
+}
+
+document.getElementById('search-contacts').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const filtered = allContacts.filter(c => formatJid(c.jid).toLowerCase().includes(q) || c.jid.toLowerCase().includes(q));
+  renderContacts(filtered);
+});
+
+// ─── MESSAGES ─────────────────────────────────────────────────────────────────
+function selectContact(contact) {
+  currentContact = contact;
+  currentFilter = 'all';
+
+  // Update active state
+  document.querySelectorAll('.contact-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.jid === contact.jid);
+  });
+
+  // Update filter buttons
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+
+  // Show header
+  const name = formatJid(contact.jid);
+  document.getElementById('ch-avatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('ch-name').textContent = name;
+  document.getElementById('ch-meta').textContent = `${contact.msg_count || '?'} mensagens`;
+  document.getElementById('chat-header').classList.add('visible');
+  document.getElementById('filter-bar').classList.add('visible');
+  document.getElementById('chat-empty').style.display = 'none';
+
+  loadMessages(contact.jid);
+}
+
+function loadMessages(jid) {
+  showLoader('Carregando mensagens…');
+  setTimeout(() => {
+    try {
+      const tables = dbQuery("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name);
+      const msgTable = tables.find(t => t.toLowerCase().includes('message')) || 'messages';
+
+      let msgs;
+      try {
+        msgs = dbQuery(`
+          SELECT 
+            _id,
+            key_remote_jid,
+            key_from_me,
+            timestamp,
+            data,
+            media_url,
+            media_mime_type,
+            media_name,
+            remote_resource,
+            status,
+            message_type,
+            deleted_from_server,
+            edit_version
+          FROM ${msgTable}
+          WHERE key_remote_jid = ?
+          ORDER BY timestamp ASC
+        `, [jid]);
+      } catch(e) {
+        // Simplified fallback
+        const cols = dbQuery(`PRAGMA table_info(${msgTable})`).map(c => c.name);
+        const jidCol = cols.find(c => c.includes('jid') || c.includes('remote')) || cols[1];
+        const fromCol = cols.find(c => c.includes('from_me')) || cols[2];
+        const tsCol = cols.find(c => c.includes('timestamp') || c.includes('time')) || cols[3];
+        const dataCol = cols.find(c => c.includes('data') || c.includes('body') || c.includes('text') || c.includes('content')) || cols[4];
+
+        msgs = dbQuery(`
+          SELECT ${jidCol} AS key_remote_jid, ${fromCol} AS key_from_me, 
+                 ${tsCol} AS timestamp, ${dataCol} AS data
+          FROM ${msgTable}
+          WHERE ${jidCol} = ?
+          ORDER BY ${tsCol} ASC
+        `, [jid]);
+      }
+
+      currentMessages = msgs;
+      renderMessages(msgs, currentFilter);
+      hideLoader();
+    } catch(e) {
+      hideLoader();
+      showToast('❌ Erro ao carregar mensagens');
+      console.error(e);
+    }
+  }, 50);
+}
+
+function renderMessages(msgs, filter) {
+  const container = document.getElementById('messages-container');
+  container.innerHTML = '';
+
+  let filtered = msgs;
+  if (filter === 'deleted') filtered = msgs.filter(m => isDeleted(m));
+  else if (filter === 'media') filtered = msgs.filter(m => hasMedia(m));
+  else if (filter === 'text') filtered = msgs.filter(m => m.data && !hasMedia(m) && !isDeleted(m));
+
+  if (!filtered.length) {
+    container.innerHTML = '<div style="text-align:center;color:var(--text-lo);padding:40px;font-size:13px">Nenhuma mensagem nesta categoria</div>';
+    return;
+  }
+
+  let lastDate = '';
+  filtered.forEach(msg => {
+    const ts = msg.timestamp > 1e12 ? msg.timestamp : msg.timestamp * 1000;
+    const d = new Date(ts);
+    const dateStr = isNaN(d) ? '' : d.toLocaleDateString('pt-BR');
+
+    if (dateStr && dateStr !== lastDate) {
+      lastDate = dateStr;
+      const div = document.createElement('div');
+      div.className = 'date-divider';
+      div.innerHTML = `<span>${dateStr}</span>`;
+      container.appendChild(div);
+    }
+
+    container.appendChild(buildBubble(msg, d));
+  });
+
+  scrollToBottom();
+}
+
+function buildBubble(msg, d) {
+  const isSent = parseInt(msg.key_from_me) === 1;
+  const del = isDeleted(msg);
+  const media = hasMedia(msg);
+
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${isSent ? 'sent' : 'recv'}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble${del ? ' deleted' : ''}${media ? ' media' : ''}`;
+
+  let content = '';
+
+  if (del) {
+    content += `<span class="del-tag">🗑 Apagada</span>`;
+    content += `<span style="opacity:.7">${escHtml(msg.data || '(sem conteúdo salvo)')}</span>`;
+  } else if (media) {
+    const mime = (msg.media_mime_type || '').toLowerCase();
+    const icon = mime.includes('image') ? '🖼' :
+                 mime.includes('audio') || mime.includes('ogg') ? '🎵' :
+                 mime.includes('video') ? '🎬' :
+                 mime.includes('pdf') ? '📄' : '📎';
+    const label = mime.includes('image') ? 'Imagem' :
+                  mime.includes('audio') ? 'Áudio' :
+                  mime.includes('video') ? 'Vídeo' : 'Arquivo';
+    content += `<div class="media-badge">${icon} ${label}${msg.media_name ? ' — ' + escHtml(String(msg.media_name).substring(0, 30)) : ''}</div>`;
+    if (msg.data) content += `<div>${escHtml(String(msg.data))}</div>`;
+  } else {
+    if (msg.remote_resource && !isSent) {
+      const sender = formatJid(String(msg.remote_resource));
+      content += `<div class="group-sender">${escHtml(sender)}</div>`;
+    }
+    content += escHtml(String(msg.data || ''));
+  }
+
+  const timeStr = isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  content += `<div class="bubble-time">${timeStr}${isSent ? '<span class="read-tick">✓✓</span>' : ''}</div>`;
+
+  bubble.innerHTML = content;
+  wrap.appendChild(bubble);
+  return wrap;
+}
+
+function isDeleted(msg) {
+  return (msg.data === null || msg.data === undefined) ||
+         parseInt(msg.deleted_from_server) === 1 ||
+         parseInt(msg.edit_version) === 7 ||
+         String(msg.data) === 'null';
+}
+
+function hasMedia(msg) {
+  return msg.media_url || msg.media_mime_type;
+}
+
+// ─── FILTERS ─────────────────────────────────────────────────────────────────
+function applyFilter(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = btn.dataset.filter;
+  if (currentMessages.length) renderMessages(currentMessages, currentFilter);
+}
+
+// ─── EXPORT ──────────────────────────────────────────────────────────────────
+function exportChat() {
+  if (!currentMessages.length) return;
+  const name = formatJid(currentContact.jid);
+  let txt = `Exportação de conversa: ${name}\nGerado por WA Vault\n${'─'.repeat(50)}\n\n`;
+  currentMessages.forEach(msg => {
+    const ts = msg.timestamp > 1e12 ? msg.timestamp : msg.timestamp * 1000;
+    const d = new Date(ts);
+    const time = isNaN(d) ? '' : d.toLocaleString('pt-BR');
+    const who = parseInt(msg.key_from_me) === 1 ? 'Você' : name;
+    const text = isDeleted(msg) ? '[Mensagem apagada]' :
+                 hasMedia(msg) ? `[Mídia: ${msg.media_mime_type || 'arquivo'}]` :
+                 (msg.data || '');
+    txt += `[${time}] ${who}: ${text}\n`;
+  });
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `conversa_${name.replace(/[^a-z0-9]/gi,'_')}.txt`;
+  a.click();
+  showToast('✅ Exportado com sucesso!');
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function formatJid(jid) {
+  if (!jid) return '?';
+  return jid.replace('@s.whatsapp.net', '').replace('@g.us', ' (Grupo)').replace(/@.*/, '');
+}
+
+function formatDate(ts) {
+  const ms = ts > 1e12 ? ts : ts * 1000;
+  const d = new Date(ms);
+  if (isNaN(d)) return '';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function hideLanding() {
+  document.getElementById('landing').classList.add('hidden');
+}
+
+function showLoader(msg) {
+  document.getElementById('loader-msg').textContent = msg || 'Carregando…';
+  document.getElementById('loader').classList.add('visible');
+}
+
+function hideLoader() {
+  document.getElementById('loader').classList.remove('visible');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function scrollToBottom() {
+  const c = document.getElementById('messages-container');
+  c.scrollTop = c.scrollHeight;
+}
+
+// Scroll btn
+document.getElementById('messages-container').addEventListener('scroll', function() {
+  const btn = document.getElementById('scroll-btn');
+  const atBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 100;
+  btn.style.display = atBottom ? 'none' : 'flex';
+});
+</script>
+</body>
+</html>
