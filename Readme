@@ -1,0 +1,88 @@
+# 📱 WA Vault — Leitor de Backup WhatsApp
+
+> Visualize backups do WhatsApp diretamente no navegador. 100% local, sem servidor, sem enviar dados para nenhum lugar.
+
+🔗 **[Acessar o App](https://SEU_USUARIO.github.io/wa-vault)**
+
+---
+
+## ✨ Funcionalidades
+
+- 📂 Importa arquivos `.db` / `.sqlite` do WhatsApp (arrasta e solta)
+- 👥 Lista todas as conversas com contagem de mensagens
+- 💬 Visualiza mensagens em estilo chat (bolhas, horário, remetente)
+- 🗑 Detecta e destaca **mensagens apagadas** em vermelho
+- 🖼 Identifica **mídias** (imagem, áudio, vídeo, arquivo)
+- 🔍 Busca por contato
+- 🗂 Filtros: Todas / Apagadas / Mídias / Texto
+- ⬇ Exporta a conversa em `.txt`
+- 📊 Estatísticas: total de contatos, mensagens e apagadas
+
+---
+
+## 🚀 Como usar
+
+### 1. Acessar via GitHub Pages
+Acesse diretamente: `https://SEU_USUARIO.github.io/wa-vault`
+
+### 2. Importar seu backup
+1. No Android, localize o arquivo em: `WhatsApp/Databases/msgstore.db`
+2. Copie para o PC
+3. Arraste e solte no app ou clique em "Selecionar Arquivo"
+
+---
+
+## ⚠️ Sobre arquivos criptografados
+
+| Formato | Compatível? |
+|---|---|
+| `msgstore.db` | ✅ Sim |
+| `.sqlite` | ✅ Sim |
+| `.crypt12` | ❌ Precisa descriptografar antes |
+| `.crypt14` | ❌ Precisa descriptografar antes |
+
+Para descriptografar `.crypt14`, use ferramentas como:
+- [WhatsApp-Key-DB-Extractor](https://github.com/YuvrajRaghuvanshiS/WhatsApp-Key-DB-Extractor)
+- [Whatsapp-Crypt14-Crypt15-Decrypter](https://github.com/ElDavoo/WhatsApp-Crypt14-Crypt15-Decrypter)
+
+---
+
+## 🔒 Privacidade
+
+- Todo processamento é feito **no seu navegador**
+- Nenhum arquivo é enviado para servidores
+- Funciona **offline** após o carregamento inicial
+- Código aberto e auditável
+
+---
+
+## 🛠 Tecnologias
+
+- **HTML5 / CSS3 / JavaScript** — Interface completa
+- **[sql.js](https://github.com/sql-js/sql.js)** — SQLite no navegador via WebAssembly
+- **Google Fonts** — Syne + DM Sans
+
+---
+
+## 📁 Estrutura do Repositório
+
+```
+wa-vault/
+└── index.html    ← arquivo único, tudo incluso
+```
+
+---
+
+## 🌐 Deploy no GitHub Pages
+
+1. Crie um repositório no GitHub chamado `wa-vault`
+2. Faça upload do `index.html`
+3. Vá em **Settings → Pages → Branch: main → / (root)**
+4. Salve. Em 1-2 minutos o site estará disponível em:
+   `https://SEU_USUARIO.github.io/wa-vault`
+
+---
+
+## 📄 Licença
+
+MIT — Livre para usar, modificar e distribuir.
